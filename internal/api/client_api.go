@@ -105,6 +105,7 @@ type ClientAPI interface {
 	DeleteDatabase(ctx context.Context, workspace, dbUID, idempotency string) (DatabaseOperationResult, error)
 	GetDatabase(ctx context.Context, workspace, dbUID string) (Database, error)
 	GetDatabaseCredentials(ctx context.Context, workspace, dbUID string) (DatabaseCredentials, error)
+	RotateDatabasePassword(ctx context.Context, workspace, dbUID, idempotency string) (DatabaseOperationResult, error)
 }
 
 var _ ClientAPI = (*Client)(nil)

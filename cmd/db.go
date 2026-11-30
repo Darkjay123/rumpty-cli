@@ -12,8 +12,9 @@ func newDBCmd(rt *app.Runtime) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "db",
 		Short: "Manage workspace databases",
-		Long:  "Show and manage managed databases in the configured Rumpty workspace.",
+		Long:  "Show, rotate and manage managed databases in the configured Rumpty workspace.",
 		Example: `  rumpty db info prod-db --show-password
+  rumpty db rotate-password prod-db
   rumpty db rm prod-db --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
@@ -25,6 +26,7 @@ func newDBCmd(rt *app.Runtime) *cobra.Command {
 
 	cmd.AddCommand(newDBDeleteCmd(rt))
 	cmd.AddCommand(newDBInfoCmd(rt))
+	cmd.AddCommand(newDBRotatePasswordCmd(rt))
 	return cmd
 }
 
@@ -55,6 +57,7 @@ func newDBInfoCmd(rt *app.Runtime) *cobra.Command {
 		Short: "Show a database and its connection details",
 		Example: `  rumpty db info prod-db
   rumpty db info prod-db --show-password
+  rumpty db rotate-password prod-db
   rumpty db info prod-db -o json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -70,5 +73,24 @@ func newDBInfoCmd(rt *app.Runtime) *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&showPassword, "show-password", false, "Include the password and connection strings")
 	addOutputFlag(cmd, &output)
+	return cmd
+}
+
+func newDBRotatePasswordCmd(rt *app.Runtime) *cobra.Command {
+	var yes bool
+	cmd := &cobra.Command{
+		Use:   "rotate-password <db>",
+		Short: "Rotate a database password and print the new one",
+		Example: `  rumpty db rotate-password prod-db
+  rumpty db rotate-password prod-db --yes`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := rt.Config.ValidateForSSH(); err != nil {
+				return config.NewUsageError("%v", err)
+			}
+			return db.RotatePassword(cmd.Context(), rt, args[0], yes)
+		},
+	}
+	cmd.Flags().BoolVar(&yes, "yes", false, "Skip the confirmation prompt")
 	return cmd
 }
